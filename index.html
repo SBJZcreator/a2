@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>急救指挥官 - 应急救援模拟培训平台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "微软雅黑", sans-serif; }
+        /* 全局通用样式 */
+        .page { display: none; }
+        .page.active { display: block; }
+        button { cursor: pointer; }
+        .popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+            z-index: 999;
+            display: none;
+        }
+        .popup.active { display: block; }
+        .popup-title { font-weight: bold; font-size: 18px; margin-bottom: 15px; }
+        .popup-btn {
+            margin-top: 15px;
+            padding: 8px 15px;
+            background: #2E86AB;
+            color: white;
+            border: none;
+            border-radius: 4px;
+        }
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 998;
+            display: none;
+        }
+        .overlay.active { display: block; }
+        input {
+            width: 100%;
+            padding: 8px;
+            margin: 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        /* 顶部导航栏（通用） */
+        .nav-bar {
+            background-color: #2E86AB;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .nav-logo { display: flex; align-items: center; gap: 8px; font-weight: bold; font-size: 20px; }
+        .nav-menu { display: flex; gap: 25px; flex-wrap: wrap; }
+        .nav-menu a { color: white; text-decoration: none; padding: 5px 0; }
+        .nav-menu a.active { border-bottom: 2px solid white; }
+        .login-btn {
+            background: white;
+            color: #2E86AB;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+        }
+
+        /* 首页样式 */
+        .main-content {
+            background-color: #F8F9FA;
+            padding: 30px 20px;
+            text-align: center;
+        }
+        .main-title { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
+        .main-subtitle { font-size: 16px; color: #666; margin-bottom: 30px; }
+        .scene-cards {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        .scene-card {
+            width: 250px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .scene-card:hover { transform: translateY(-5px); }
+        .scene-card img { width: 100%; height: 150px; object-fit: cover; }
+        .scene-card .info { padding: 15px; }
+        .scene-card .tags { color: #2E86AB; font-size: 14px; margin-top: 5px; }
+        .data-area {
+            display: flex;
+            justify-content: center;
+            gap: 50px;
+            flex-wrap: wrap;
+        }
+        .data-item { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+        .data-item i { font-size: 24px; color: #2E86AB; }
+        .data-item .num { font-size: 20px; font-weight: bold; }
+        .footer {
+            background-color: #333;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .footer-tips { color: #ccc; animation: scrollTips 15s linear infinite; }
+        @keyframes scrollTips {
+            0% { transform: translateX(0); }
+            50% { transform: translateX(100px); }
+            100% { transform: translateX(0); }
+        }
+
+        /* 户外场景急救页样式 */
+        .status-bar {
+            background-color: #2E86AB;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .progress-bar { display: flex; gap: 15px; }
+        .progress-step { padding: 5px; }
+        .progress-step.active { color: red; font-weight: bold; border-bottom: 2px solid red; }
+        .status-right { display: flex; gap: 15px; flex-wrap: wrap; }
+        .status-btn { background: transparent; border: 1px solid white; color: white; padding: 5px 10px; border-radius: 4px; }
+        .scene-container {
+            display: flex;
+            height: calc(100vh - 40px - 50px);
+            flex-wrap: wrap;
+        }
+        .scene-left {
+            flex: 6;
+            min-height: 400px;
+            background: url("https://via.placeholder.com/800x600?text=户外场景：草地+电线+患者+AED设备") no-repeat center;
+            background-size: cover;
+            position: relative;
+        }
+        .interactive-item {
+            position: absolute;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .interactive-item:hover { transform: scale(1.1); }
+        #wire {
+            top: 300px;
+            left: 200px;
+            width: 150px;
+            height: 20px;
+            background: #666;
+            border: 2px solid red;
+        }
+        #insulator {
+            top: 400px;
+            left: 400px;
+            width: 100px;
+            height: 30px;
+            background: #FFF;
+            border: 2px solid #333;
+            text-align: center;
+            line-height: 30px;
+        }
+        #patient {
+            top: 250px;
+            left: 300px;
+            width: 100px;
+            height: 200px;
+            background: url("https://via.placeholder.com/100x200?text=患者") no-repeat center;
+        }
+        #aed {
+            top: 150px;
+            left: 500px;
+            width: 80px;
+            height: 100px;
+            background: url("https://via.placeholder.com/80x100?text=AED设备") no-repeat center;
+            border: 2px solid blue;
+        }
+        .scene-right {
+            flex: 4;
+            min-width: 300px;
+            background: white;
+            border-left: 1px solid #ccc;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .guide-title { font-weight: bold; margin-bottom: 10px; }
+        .guide-content { color: #333; line-height: 1.5; }
+        .monitor-area {
+            border: 1px solid #ccc;
+            padding: 15px;
+            border-radius: 4px;
+        }
+        .depth-scale {
+            width: 100%;
+            height: 20px;
+            background: #eee;
+            margin: 10px 0;
+            position: relative;
+        }
+        .depth-green {
+            position: absolute;
+            top: 0;
+            left: 30%;
+            width: 20%;
+            height: 100%;
+            background: green;
+        }
+        .depth-red {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: red;
+            display: none;
+        }
+        .score-area {
+            margin-top: auto;
+            color: #333;
+        }
+        .score-text { font-weight: bold; }
+        .score-deduct { color: red; }
+        .cpr-btn {
+            background: #2E86AB;
+            color: white;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+
+        /* 知识库页面样式 */
+        .knowledge-page {
+            padding: 20px;
+            background: #F8F9FA;
+            min-height: calc(100vh - 60px);
+        }
+        .knowledge-search {
+            width: 50%;
+            margin: 0 auto 20px;
+            display: flex;
+            gap: 10px;
+        }
+        .search-input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .search-btn {
+            background: #2E86AB;
+            color: white;
+            border: none;
+            padding: 0 15px;
+            border-radius: 4px;
+        }
+        .knowledge-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .knowledge-card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            padding: 15px;
+        }
+        .card-title { font-weight: bold; color: #2E86AB; margin-bottom: 10px; }
+        .card-content { color: #666; line-height: 1.5; }
+
+        /* 双人联机页面样式 */
+        .multiplayer-page {
+            padding: 20px;
+            background: #F8F9FA;
+            min-height: calc(100vh - 60px);
+            text-align: center;
+        }
+        .match-status {
+            font-size: 20px;
+            margin: 20px 0;
+            color: #2E86AB;
+        }
+        .role-cards {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            margin: 30px 0;
+        }
+        .role-card {
+            width: 250px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            padding: 20px;
+            cursor: pointer;
+            transition: border 0.3s;
+            border: 2px solid transparent;
+        }
+        .role-card.selected { border: 2px solid #2E86AB; }
+        .role-icon { font-size: 30px; margin-bottom: 10px; }
+        .role-title { font-weight: bold; margin-bottom: 10px; }
+        .role-desc { color: #666; font-size: 14px; }
+        .confirm-btn {
+            background: #2E86AB;
+            color: white;
+            padding: 10px 30px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            margin-top: 20px;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        .confirm-btn.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .teammate-info {
+            margin-top: 30px;
+            font-size: 16px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <!-- 首页 -->
+    <div class="page active" id="homePage">
+        <div class="nav-bar">
+            <div class="nav-logo">
+                <span>❤️</span>
+                <span>急救指挥官</span>
+            </div>
+            <div class="nav-menu">
+                <a href="javascript:void(0)" class="active" onclick="switchPage('homePage')">首页</a>
+                <a href="javascript:void(0)" onclick="switchPage('scenePage')">场景选择</a>
+                <a href="javascript:void(0)" onclick="switchPage('knowledgePage')">知识库</a>
+                <a href="javascript:void(0)" onclick="switchPage('multiplayerPage')">双人联机</a>
+                <a href="javascript:void(0)">个人中心</a>
+            </div>
+            <button class="login-btn" onclick="showLoginPopup()">登录/注册</button>
+        </div>
+
+        <div class="main-content">
+            <div class="main-title">应急救援模拟培训平台</div>
+            <div class="main-subtitle">掌握急救技能，守护生命安全</div>
+            
+            <div class="scene-cards">
+                <div class="scene-card" onclick="switchPage('scenePage')">
+                    <img src="https://via.placeholder.com/250x150?text=家庭场景" alt="家庭场景">
+                    <div class="info">
+                        <div>家庭场景</div>
+                        <div class="tags">常见急症：烧伤、触电</div>
+                    </div>
+                </div>
+                <div class="scene-card" onclick="switchPage('scenePage')">
+                    <img src="https://via.placeholder.com/250x150?text=户外场景" alt="户外场景">
+                    <div class="info">
+                        <div>户外场景</div>
+                        <div class="tags">常见急症：心脏骤停、骨折</div>
+                    </div>
+                </div>
+                <div class="scene-card" onclick="switchPage('scenePage')">
+                    <img src="https://via.placeholder.com/250x150?text=办公室场景" alt="办公室场景">
+                    <div class="info">
+                        <div>办公室场景</div>
+                        <div class="tags">常见急症：窒息、晕厥</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="data-area">
+                <div class="data-item">
+                    <i>👥</i>
+                    <div>
+                        <div class="num">12,345</div>
+                        <div>已培训人数</div>
+                    </div>
+                </div>
+                <div class="data-item">
+                    <i>🔄</i>
+                    <div>
+                        <div class="num">56,789</div>
+                        <div>累计模拟次数</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div>© 2025 急救指挥官 版权所有</div>
+            <div>联系我们：123-4567-8910 | support@jiujiu.com</div>
+            <div class="footer-tips">心脏骤停黄金抢救时间为 4-6 分钟 | 溺水急救先清除口鼻异物再做CPR | 骨折固定需避免移动伤肢</div>
+        </div>
+    </div>
+
+    <!-- 户外场景急救页 -->
+    <div class="page" id="scenePage">
+        <div class="status-bar">
+            <div>户外场景 - 心脏骤停急救</div>
+            <div class="progress-bar">
+                <div class="progress-step active" id="step1">环境评估</div>
+                <div class="progress-step" id="step2">病情判断</div>
+                <div class="progress-step" id="step3">急救操作</div>
+            </div>
+            <div class="status-right">
+                <div id="countdown">倒计时：03:00</div>
+                <button class="status-btn" onclick="pauseCountdown()">暂停</button>
+                <button class="status-btn" onclick="showHelpPopup()">帮助</button>
+                <button class="status-btn" onclick="switchPage('homePage')">返回首页</button>
+            </div>
+        </div>
+
+        <div class="scene-container">
+            <div class="scene-left">
+                <div class="interactive-item" id="wire" title="危险！需移除"></div>
+                <div class="interactive-item" id="insulator" title="绝缘棒（可拖拽）">绝缘棒</div>
+                <div class="interactive-item" id="patient" title="患者（可点击）"></div>
+                <div class="interactive-item" id="aed" title="AED设备（可点击）"></div>
+            </div>
+            <div class="scene-right">
+                <div class="guide-area">
+                    <div class="guide-title">当前操作指引</div>
+                    <div class="guide-content" id="guideText">
+                        1. 拖拽绝缘棒移开掉落电线<br>
+                        2. 点击患者颈部检查颈动脉
+                    </div>
+                </div>
+                <div class="monitor-area">
+                    <div>CPR按压监测</div>
+                    <div>按压深度：<span id="depth-value">0cm</span></div>
+                    <div class="depth-scale">
+                        <div class="depth-green" id="depthGreen"></div>
+                        <div class="depth-red" id="depthRed"></div>
+                    </div>
+                    <div>按压频率：<span id="rate-value">0次/分钟</span></div>
+                    <button class="cpr-btn" onclick="simulateCPR()">模拟CPR按压</button>
+                </div>
+                <div class="score-area">
+                    <div class="score-text">当前得分：<span id="score">80</span>分</div>
+                    <div class="score-deduct" id="deductText">扣分项：暂无</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 知识库页面 -->
+    <div class="page" id="knowledgePage">
+        <div class="nav-bar">
+            <div class="nav-logo">
+                <span>❤️</span>
+                <span>急救指挥官</span>
+            </div>
+            <div class="nav-menu">
+                <a href="javascript:void(0)" onclick="switchPage('homePage')">首页</a>
+                <a href="javascript:void(0)" onclick="switchPage('scenePage')">场景选择</a>
+                <a href="javascript:void(0)" class="active" onclick="switchPage('knowledgePage')">知识库</a>
+                <a href="javascript:void(0)" onclick="switchPage('multiplayerPage')">双人联机</a>
+                <a href="javascript:void(0)">个人中心</a>
+            </div>
+            <button class="login-btn" onclick="showLoginPopup()">登录/注册</button>
+        </div>
+
+        <div class="knowledge-page">
+            <div class="knowledge-search">
+                <input type="text" class="search-input" placeholder="搜索急救知识（如CPR、溺水、骨折）">
+                <button class="search-btn">搜索</button>
+            </div>
+            <div class="knowledge-cards">
+                <div class="knowledge-card">
+                    <div class="card-title">CPR心肺复苏操作流程</div>
+                    <div class="card-content">
+                        1. 评估环境安全；2. 检查患者意识与呼吸；3. 拨打120并取AED；4. 胸外按压（深度5-6cm，频率100-120次/分）；5. 人工呼吸（30次按压后2次呼吸）；6. 持续操作直至AED或急救人员到达。
+                    </div>
+                </div>
+                <div class="knowledge-card">
+                    <div class="card-title">溺水急救要点</div>
+                    <div class="card-content">
+                        1. 迅速将患者移至岸边，避免自身溺水；2. 清除口鼻异物，保持呼吸道通畅；3. 检查呼吸与心跳，无自主呼吸立即做CPR；4. 注意保暖，等待急救人员。
+                    </div>
+                </div>
+                <div class="knowledge-card">
+                    <div class="card-title">骨折固定原则</div>
+                    <div class="card-content">
+                        1. 先止血再固定，避免移动伤肢；2. 用木板、书本等硬质材料做夹板；3. 夹板长度需超过骨折上下关节；4. 固定时松紧适度，露出手指/脚趾观察血液循环。
+                    </div>
+                </div>
+                <div class="knowledge-card">
+                    <div class="card-title">AED使用步骤</div>
+                    <div class="card-content">
+                        1. 打开AED电源，按语音提示操作；2. 解开患者衣物，贴好电极片（右锁骨下+左乳头外侧）；3. 远离患者，让AED分析心律；4. 若建议除颤，按下电击按钮；5. 除颤后继续CPR。
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 双人联机页面 -->
+    <div class="page" id="multiplayerPage">
+        <div class="nav-bar">
+            <div class="nav-logo">
+                <span>❤️</span>
+                <span>急救指挥官</span>
+            </div>
+            <div class="nav-menu">
+                <a href="javascript:void(0)" onclick="switchPage('homePage')">首页</a>
+                <a href="javascript:void(0)" onclick="switchPage('scenePage')">场景选择</a>
+                <a href="javascript:void(0)" onclick="switchPage('knowledgePage')">知识库</a>
+                <a href="javascript:void(0)" class="active" onclick="switchPage('multiplayerPage')">双人联机</a>
+                <a href="javascript:void(0)">个人中心</a>
+            </div>
+            <button class="login-btn" onclick="showLoginPopup()">登录/注册</button>
+        </div>
+
+        <div class="multiplayer-page">
+            <div class="match-status">已匹配到队友：急救小能手</div>
+            <div class="role-cards">
+                <div class="role-card" id="roleA" onclick="selectRole('A')">
+                    <div class="role-icon">👨⚕️</div>
+                    <div class="role-title">急救员 A - 实施CPR</div>
+                    <div class="role-desc">负责环境评估、病情判断、CPR按压与人工呼吸操作</div>
+                </div>
+                <div class="role-card" id="roleB" onclick="selectRole('B')">
+                    <div class="role-icon">👩⚕️</div>
+                    <div class="role-title">急救员 B - 协同救援</div>
+                    <div class="role-desc">负责拨打120、取AED设备、协助AED操作</div>
+                </div>
+            </div>
+            <button class="confirm-btn" id="confirmBtn" onclick="enterMultiplayerScene()">确认角色，进入场景</button>
+            <div class="teammate-info">队友状态：<span id="teammateStatus">未选择角色</span></div>
+        </div>
+    </div>
+
+    <!-- 登录弹窗 -->
+    <div class="popup" id="loginPopup">
+        <div class="popup-title">登录/注册</div>
+        <div>
+            <label>用户名</label>
+            <input type="text" id="username" placeholder="请输入用户名">
+        </div>
+        <div>
+            <label>密码</label>
+            <input type="password" id="password" placeholder="请输入密码">
+        </div>
+        <button class="popup-btn" onclick="login()">登录</button>
+        <button class="popup-btn" style="background: #666; margin-left: 10px;" onclick="register()">注册</button>
+    </div>
+
+    <!-- 帮助弹窗 -->
+    <div class="popup" id="helpPopup">
+        <div class="popup-title">操作帮助</div>
+        <div id="helpContent">
+            1. 环境评估：拖拽绝缘棒移开电线可排除危险；<br>
+            2. 病情判断：点击患者颈部检查颈动脉搏动；<br>
+            3. 急救操作：点击“模拟CPR按压”按钮练习按压，需保持深度5-6cm、频率100-120次/分；<br>
+            4. AED使用：点击AED设备后按提示操作电极片粘贴。
+        </div>
+        <button class="popup-btn" onclick="closePopup('helpPopup')">关闭</button>
+    </div>
+
+    <!-- 提示弹窗 -->
+    <div class="popup" id="alertPopup">
+        <div id="popupContent">环境危险已排除！</div>
+        <button class="popup-btn" onclick="closePopup('alertPopup')">确定</button>
+    </div>
+
+    <!-- 遮罩层 -->
+    <div class="overlay" id="overlay"></div>
+
+    <script>
+        // 全局变量
+        let countdownTimer;
+        let seconds = 180; // 3分钟倒计时
+        let isPaused = false;
+        let selectedRole = '';
+        let teammateRole = '';
+        let pressCount = 0;
+        let pressTimer;
+
+        // 页面切换函数
+        function switchPage(pageId) {
+            const pages = document.querySelectorAll('.page');
+            pages.forEach(page => page.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            
+            // 重置场景状态
+            if (pageId === 'scenePage') {
+                resetScene();
+                startCountdown();
+            } else {
+                clearInterval(countdownTimer);
+                clearInterval(pressTimer);
+                pressCount = 0;
+            }
+        }
+
+        // 重置场景元素
+        function resetScene() {
+            document.getElementById('wire').style.display = 'block';
+            document.getElementById('insulator').style.left = '400px';
+            document.getElementById('insulator').style.top = '400px';
+            document.getElementById('step1').classList.add('active');
+            document.getElementById('step2').classList.remove('active');
+            document.getElementById('step3').classList.remove('active');
+            document.getElementById('guideText').innerHTML = '1. 拖拽绝缘棒移开掉落电线<br>2. 点击患者颈部检查颈动脉';
+            document.getElementById('score').textContent = '80';
+            document.getElementById('deductText').textContent = '扣分项：暂无';
+            document.getElementById('depth-value').textContent = '0cm';
+            document.getElementById('rate-value').textContent = '0次/分钟';
+            document.getElementById('depthGreen').style.display = 'block';
+            document.getElementById('depthRed').style.display = 'none';
+            seconds = 180;
+            document.getElementById('countdown').textContent = `倒计时：03:00`;
+        }
+
+        // 倒计时功能
+        function startCountdown() {
+            clearInterval(countdownTimer);
+            countdownTimer = setInterval(() => {
+                if (!isPaused) {
+                    seconds--;
+                    const minutes = Math.floor(seconds / 60);
+                    const secs = seconds % 60;
+                    document.getElementById('countdown').textContent = `倒计时：${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                    if (seconds <= 0) {
+                        clearInterval(countdownTimer);
+                        showPopup('时间到！急救模拟结束', 'alertPopup');
+                        switchPage('homePage');
+                    }
+                }
+            }, 1000);
+        }
+
+        // 暂停倒计时
+        function pauseCountdown() {
+            isPaused = !isPaused;
+            const pauseBtn = document.querySelector('.status-btn[onclick="pauseCountdown()"]');
+            pauseBtn.textContent = isPaused ? '继续' : '暂停';
+        }
+
+        // 绝缘棒拖拽功能
+        const insulator = document.getElementById('insulator');
+        let isDragging = false;
+        let offsetX, offsetY;
+
+        insulator.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            offsetX = e.clientX - insulator.getBoundingClientRect().left;
+            offsetY = e.clientY - insulator.getBoundingClientRect().top;
+            insulator.style.cursor = 'grabbing';
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            const x = e.clientX - offsetX;
+            const y = e.clientY - offsetY;
+            insulator.style.left = `${x}px`;
+            insulator.style.top = `${y}px`;
+
+            // 检测是否移开电线
+            const wire = document.getElementById('wire');
+            const wireRect = wire.getBoundingClientRect();
+            const insRect = insulator.getBoundingClientRect();
+            if (insRect.intersects(wireRect)) {
+                wire.style.display = 'none';
+                showPopup('环境危险已排除！进入病情判断阶段', 'alertPopup');
+                document.getElementById('step1').classList.remove('active');
+                document.getElementById('step2').classList.add('active');
+                document.getElementById('guideText').innerHTML = '1. 点击患者颈部检查颈动脉<br>2. 点击患者胸部检查呼吸';
+            }
+        });
+
+        document.addEventListener('mouseup', () => {
+            isDragging = false;
+            insulator.style.cursor = 'pointer';
+        });
+
+        // 患者点击事件
+        document.getElementById('patient').addEventListener('click', () => {
+            const wire = document.getElementById('wire');
+            if (wire.style.display !== 'none') {
+                showPopup('操作错误！请先排除环境危险', 'alertPopup');
+                const score = parseInt(document.getElementById('score').textContent) - 10;
+                document.getElementById('score').textContent = score;
+                document.getElementById('deductText').textContent = '扣分项：未排除环境危险（-10分）';
+                return;
+            }
+            showPopup('颈动脉检查结果：无搏动，患者心脏骤停', 'alertPopup');
+            document.getElementById('step2').classList.remove('active');
+            document.getElementById('step3').classList.add('active');
+            document.getElementById('guideText').innerHTML = '1. 点击“模拟CPR按压”练习按压<br>2. 点击AED设备进行除颤操作';
+        });
+
+        // AED设备点击事件
+        document.getElementById('aed').addEventListener('click', () => {
+            const wire = document.getElementById('wire');
+            if (wire.style.display !== 'none') {
+                showPopup('操作错误！请先排除环境危险', 'alertPopup');
+                return;
+            }
+            showPopup('AED设备已激活，请按语音提示粘贴电极片（右锁骨下+左乳头外侧）', 'alertPopup');
+        });
+
+        // 模拟CPR按压
+        function simulateCPR() {
+            clearInterval(pressTimer);
+            pressCount = 0;
+            const depthDisplay = document.getElementById('depth-value');
+            const rateDisplay = document.getElementById('rate-value');
+            const depthGreen = document.getElementById('depthGreen');
+            const depthRed = document.getElementById('depthRed');
+
+            // 模拟按压深度和频率
+            pressTimer = setInterval(() => {
+                pressCount++;
+                // 随机生成按压深度（4-7cm）
+                const depth = (Math.random() * 3 + 4).toFixed(1);
+                depthDisplay.textContent = `${depth}cm`;
+                // 计算按压频率（100-120次/分）
+                const rate = Math.floor(pressCount / (10 / 60));
+                rateDisplay.textContent = `${rate}次/分钟`;
+
+                // 判断按压深度是否达标
+                if (depth >= 5 && depth <= 6) {
+                    depthGreen.style.display = 'block';
+                    depthRed.style.display = 'none';
+                } else {
+                    depthGreen.style.display = 'none';
+                    depthRed.style.display = 'block';
+                    const score = parseInt(document.getElementById('score').textContent) - 2;
+                    document.getElementById('score').textContent = score;
+                    document.getElementById('deductText').textContent = '扣分项：CPR按压深度不达标（-2分/次）';
+                }
+
+                // 10次按压后停止
+                if (pressCount >= 10) {
+                    clearInterval(pressTimer);
+                    showPopup('CPR按压练习完成！请继续进行AED除颤', 'alertPopup');
+                }
+            }, 1000);
+        }
+
+        // 弹窗控制
+        function showPopup(content, popupId = 'alertPopup') {
+            document.getElementById('popupContent').textContent = content;
+            document.getElementById(popupId).classList.add('active');
+            document.getElementById('overlay').classList.add('active');
+        }
+
+        function closePopup(popupId = 'alertPopup') {
+            document.getElementById(popupId).classList.remove('active');
+            document.getElementById('overlay').classList.remove('active');
+        }
+
+        // 显示帮助弹窗
+        function showHelpPopup() {
+            document.getElementById('helpPopup').classList.add('active');
+            document.getElementById('overlay').classList.add('active');
+        }
+
+        // 登录弹窗
+        function showLoginPopup() {
+            document.getElementById('loginPopup').classList.add('active');
+            document.getElementById('overlay').classList.add('active');
+        }
+
+        // 登录/注册功能
+        function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            if (!username || !password) {
+                showPopup('请输入用户名和密码', 'alertPopup');
+                return;
+            }
+            showPopup(`登录成功！欢迎 ${username}`, 'alertPopup');
+            closePopup('loginPopup');
+        }
+
+        function register() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            if (!username || !password) {
+                showPopup('请输入用户名和密码', 'alertPopup');
+                return;
+            }
+            showPopup(`注册成功！用户名：${username}`, 'alertPopup');
+            closePopup('loginPopup');
+        }
+
+        // 双人联机角色选择
+        function selectRole(role) {
+            selectedRole = role;
+            document.getElementById('roleA').classList.remove('selected');
+            document.getElementById('roleB').classList.remove('selected');
+            document.getElementById(`role${role}`).classList.add('selected');
+            
+            // 模拟队友选择
+            setTimeout(() => {
+                teammateRole = role === 'A' ? 'B' : 'A';
+                document.getElementById('teammateStatus').textContent = `已选择：${teammateRole === 'A' ? '急救员A' : '急救员B'}`;
+                document.getElementById('confirmBtn').classList.add('active');
+            }, 1000);
+        }
+
+        // 进入双人联机场景
+        function enterMultiplayerScene() {
+            showPopup(`角色选择成功！你是${selectedRole === 'A' ? '急救员A' : '急救员B'}，即将进入联机场景`, 'alertPopup');
+            setTimeout(() => {
+                switchPage('scenePage');
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
